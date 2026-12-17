@@ -1,0 +1,33 @@
+@startuml
+title go-midjourney async task flow
+
+participant "Caller" as APP
+participant "go-midjourney" as MJ
+participant "GoAPI /mj/v2" as UP
+
+autonumber
+
+== Create ==
+APP -> MJ: Imagine / Blend / Describe / Upscale / ... (with WebhookFields)
+MJ -> UP: POST /mj/v2/<action>
+UP --> MJ: {task_id, status: "success"}
+MJ --> APP: TaskCreateResp (accepted, not finished)
+
+== Track: webhook ==
+UP -> APP: POST WebhookEndpoint (FetchResp body, X-Webhook-Secret header)
+APP -> APP: verify secret, ParseFetchJSON, NormalizeFetch
+
+== Track: polling ==
+loop until TaskFinished or TaskFailed
+  APP -> MJ: Fetch(task_id)
+  MJ -> UP: POST /mj/v2/fetch
+  UP --> MJ: FetchResp
+  MJ --> APP: FetchResp
+  APP -> APP: NormalizeFetch
+end
+
+== Follow-up actions ==
+APP -> MJ: Upscale / Variation / Pan / ... (origin_task_id = finished task)
+note right of APP: AllowActions lists what the finished task supports
+
+@enduml

@@ -1,0 +1,15 @@
+---
+description: Conventions for changing the go-midjourney GoAPI client (injected Config, httptest hooks)
+globs:
+  - "**/*"
+---
+
+# go-midjourney
+
+Source of truth: [CLAUDE.md](../../CLAUDE.md). Contributor rules: [CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+- Single package; the API is documented in `doc.go` and godoc.
+- Constraints: Config is injected. No viper, no environment reads, no Fatal, no singletons. A context runs through every call; a non-2xx response returns `*APIError`.
+- One endpoint per file: path constant, request, response and method together.
+- Change flow: godoc → `example_test.go` → CHANGELOG → ask the maintainer to tag. Do not touch an application's `go.mod` and do not add a `replace`.
+- Tests: `go test -race ./...`, with httptest and a non-2xx case. Everything shipped is English.
